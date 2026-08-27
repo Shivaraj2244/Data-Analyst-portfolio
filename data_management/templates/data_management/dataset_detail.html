@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+{% load custom_tags %}
+
+{% block title %}Pipeline Summary - {{ dataset.filename }} | InsightAnalytics{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 20px;">
+    <a href="{% url 'data_management:dataset_list' %}" class="btn-secondary" style="padding: 6px 12px; font-size:12px;">
+        <i class="fa-solid fa-arrow-left-long"></i> Back to Catalog
+    </a>
+</div>
+
+<div class="page-title-box" style="margin-bottom: 24px;">
+    <h1 class="page-title">Dataset Diagnostics & Cleaning Summary</h1>
+    <p class="page-subtitle">Data cleaning details for: <strong>{{ dataset.filename }}</strong></p>
+</div>
+
+<!-- 1. Pipeline Status Card -->
+<div class="card" style="background:var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--border-radius-md); padding: 24px; margin-bottom: 24px;">
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+        <div>
+            <div style="font-size:11px; text-transform:uppercase; color:var(--text-muted); font-weight:600; margin-bottom:4px;">Dataset Filename</div>
+            <div style="font-size:14px; font-weight:600;"><i class="fa-regular fa-file-excel" style="color:var(--accent-indigo); margin-right:6px;"></i> {{ dataset.filename }}</div>
+        </div>
+        <div>
+            <div style="font-size:11px; text-transform:uppercase; color:var(--text-muted); font-weight:600; margin-bottom:4px;">Pipeline Status</div>
+            <div>
+                {% if dataset.status == 'PENDING' %}
+                    <span class="badge-status pending"><i class="fa-regular fa-clock"></i> Pending</span>
+                {% elif dataset.status == 'PROCESSING' %}
+                    <span class="badge-status processing"><i class="fa-solid fa-spinner fa-spin"></i> Processing</span>
+                {% elif dataset.status == 'CLEANED' %}
+                    <span class="badge-status cleaned"><i class="fa-regular fa-circle-check"></i> Cleaned</span>
+                {% else %}
+                    <span class="badge-status failed"><i class="fa-regular fa-circle-xmark"></i> Failed</span>
+                {% endif %}
+            </div>
+        </div>
+        <div>
+            <div style="font-size:11px; text-transform:uppercase; color:var(--text-muted); font-weight:600; margin-bottom:4px;">Timestamp</div>
+            <div style="font-size:14px; font-weight:500;">{{ dataset.uploaded_at|date:"Y-m-d H:i:s" }}</div>
+        </div>
+        <div>
+            <div style="font-size:11px; text-transform:uppercase; color:var(--text-muted); font-weight:600; margin-bottom:4px;">Imported Volume</div>
+            <div style="font-size:14px; font-weight:600;">
+                {% if dataset.row_count %}{{ dataset.row_count }} rows ({{ dataset.column_count }} cols){% else %}-{% endif %}
+            </div>
+        </div>
+    </div>
+
+    {% if dataset.error_message %}
+        <div class="alert alert-danger" style="margin-top: 24px; margin-bottom: 0;">
+            <div class="alert-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <div class="alert-content">
+                <strong>Pipeline Error:</strong> {{ dataset.error_message }}
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+{% if dataset.status == 'CLEANED' %}
+    <!-- 2. Cleaning Statistics grid -->
+    <section class="kpi-grid" style="margin-bottom: 24px;">
+        <div class="kpi-card" style="padding: 16px 20px;">
+            <div class="kpi-card-header" style="margin-bottom:6px;">
+                <span class="kpi-title" style="font-size:10px;">Original Rows</span>
+                <div class="kpi-icon-box" style="width:28px; height:28px; font-size:12px; background-color:rgba(99,102,241,0.08); color:var(--accent-indigo);"><i class="fa-solid fa-arrow-down-wide-short"></i></div>
+            </div>
+            <div class="kpi-value" style="font-size:20px;">{{ dataset.original_row_count }}</div>
+            <div class="kpi-meta">Input entries in CSV</div>
+        </div>
+
+        <div class="kpi-card" style="padding: 16px 20px;">
+            <div class="kpi-card-header" style="margin-bottom:6px;">
+                <span class="kpi-title" style="font-size:10px;">Cleaned Rows</span>
+                <div class="kpi-icon-box" style="width:28px; height:28px; font-size:12px; background-color:rgba(16,185,129,0.08); color:var(--accent-green);"><i class="fa-solid fa-check-double"></i></div>
+            </div>
+            <div class="kpi-value" style="font-size:20px; color:var(--accent-green);">{{ dataset.cleaned_row_count }}</div>
+            <div class="kpi-meta">Preserved clean rows</div>
+        </div>
+
+        <div class="kpi-card" style="padding: 16px 20px;">
+            <div class="kpi-card-header" style="margin-bottom:6px;">
+                <span class="kpi-title" style="font-size:10px;">Duplicates Removed</span>
+                <div class="kpi-icon-box" style="width:28px; height:28px; font-size:12px; background-color:rgba(239,68,68,0.08); color:var(--accent-red);"><i class="fa-solid fa-copy"></i></div>
+            </div>
+            <div class="kpi-value" style="font-size:20px; color:{% if dataset.duplicates_removed > 0 %}var(--accent-red){% else %}var(--text-primary){% endif %};">{{ dataset.duplicates_removed }}</div>
+            <div class="kpi-meta">Identical entries dropped</div>
+        </div>
+
+        <div class="kpi-card" style="padding: 16px 20px;">
+            <div class="kpi-card-header" style="margin-bottom:6px;">
+                <span class="kpi-title" style="font-size:10px;">Schema Columns</span>
+                <div class="kpi-icon-box" style="width:28px; height:28px; font-size:12px; background-color:rgba(249,115,22,0.08); color:var(--accent-orange);"><i class="fa-solid fa-table-columns"></i></div>
+            </div>
+            <div class="kpi-value" style="font-size:20px;">{{ dataset.column_count }}</div>
+            <div class="kpi-meta">Clean active headers</div>
+        </div>
+    </section>
+
+    <!-- 3. Dynamic Column Schema Classification & Missing Values -->
+    <div style="display:grid; grid-template-columns: 2fr 1fr; gap:24px; margin-bottom:24px;">
+        <!-- Column types classifications -->
+        <div class="card" style="background:var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--border-radius-md); padding: 24px; display:flex; flex-direction:column; gap:16px;">
+            <h3 style="font-family:var(--font-heading); font-size:15px; font-weight:600; color:var(--text-primary);">
+                <i class="fa-solid fa-tags" style="color:var(--accent-indigo); margin-right:8px;"></i> Detected Column Schema Classifications
+            </h3>
+            
+            <div style="display:flex; flex-direction:column; gap:12px;">
+                <div>
+                    <strong style="font-size:12px; text-transform:uppercase; color:var(--text-muted); display:block; margin-bottom:6px;">Numerical Columns ({{ dataset.numerical_columns|length }})</strong>
+                    <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                        {% for col in dataset.numerical_columns %}
+                            <span class="badge-status" style="background-color:rgba(59,130,246,0.08); color:var(--accent-blue); padding: 3px 8px; font-size:11px;"># {{ col }}</span>
+                        {% empty %}
+                            <span style="font-size:12px; color:var(--text-muted);">None detected</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <div>
+                    <strong style="font-size:12px; text-transform:uppercase; color:var(--text-muted); display:block; margin-bottom:6px;">Date/Time Columns ({{ dataset.date_columns|length }})</strong>
+                    <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                        {% for col in dataset.date_columns %}
+                            <span class="badge-status" style="background-color:rgba(16,185,129,0.08); color:var(--accent-green); padding: 3px 8px; font-size:11px;"><i class="fa-regular fa-calendar" style="margin-right:2px;"></i> {{ col }}</span>
+                        {% empty %}
+                            <span style="font-size:12px; color:var(--text-muted);">None detected</span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div>
+                    <strong style="font-size:12px; text-transform:uppercase; color:var(--text-muted); display:block; margin-bottom:6px;">Categorical / Text Columns ({{ dataset.categorical_columns|length }})</strong>
+                    <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                        {% for col in dataset.categorical_columns %}
+                            <span class="badge-status" style="background-color:rgba(139,92,246,0.08); color:var(--accent-purple); padding: 3px 8px; font-size:11px;">A-Z {{ col }}</span>
+                        {% empty %}
+                            <span style="font-size:12px; color:var(--text-muted);">None detected</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Missing Values Corrections tracker -->
+        <div class="card" style="background:var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--border-radius-md); padding: 24px; display:flex; flex-direction:column;">
+            <h3 style="font-family:var(--font-heading); font-size:15px; font-weight:600; color:var(--text-primary); margin-bottom:14px;">
+                <i class="fa-solid fa-wand-magic-sparkles" style="color:var(--accent-green); margin-right:8px;"></i> Missing Value Imputations
+            </h3>
+            
+            <div style="flex:1; overflow-y:auto; max-height: 180px; padding-right:4px;">
+                <table style="width:100%; border-collapse:collapse; font-size:12px;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid var(--border-color); text-align:left; color:var(--text-muted);">
+                            <th style="padding:6px 0;">Column</th>
+                            <th style="padding:6px 8px; text-align:right;">Before</th>
+                            <th style="padding:6px 0; text-align:right; color:var(--accent-green);">After</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for col, count in dataset.missing_before.items %}
+                            {% if count > 0 %}
+                                <tr style="border-bottom: 1px solid rgba(255,255,255,0.02);">
+                                    <td style="padding:8px 0; font-weight:500;">{{ col }}</td>
+                                    <td style="padding:8px 8px; text-align:right; color:var(--accent-red); font-weight:600;">{{ count }}</td>
+                                    <td style="padding:8px 0; text-align:right; color:var(--accent-green); font-weight:600;">0</td>
+                                </tr>
+                            {% endif %}
+                        {% empty %}
+                            <tr>
+                                <td colspan="3" style="text-align:center; padding: 24px 0; color:var(--text-muted);">
+                                    No missing values detected in the CSV.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Cleaned Preview Table (Scrollable Grid) -->
+    <div class="card" style="background:var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--border-radius-md); padding: 24px; margin-bottom: 24px;">
+        <h3 style="font-family:var(--font-heading); font-size:16px; font-weight:600; margin-bottom:14px; display:flex; align-items:center; gap:8px;">
+            <i class="fa-solid fa-table" style="color:var(--accent-indigo)"></i> Cleaned Dataset Preview (First 10 Rows)
+        </h3>
+        
+        <div class="responsive-table-container" style="max-height: 380px; border: 1px solid var(--border-color); border-radius: var(--border-radius-sm);">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        {% for header in dataset.preview_data.headers %}
+                            <th>{{ header }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in dataset.preview_data.rows %}
+                        <tr>
+                            {% for header in dataset.preview_data.headers %}
+                                <td>
+                                    <!-- Use custom filter or lookup dynamically -->
+                                    {% with row|reglookup:header as val %}
+                                        {% if val is None %}
+                                            <em style="color:var(--text-muted);">null</em>
+                                        {% else %}
+                                            {{ val }}
+                                        {% endif %}
+                                    {% endwith %}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endif %}
+
+<!-- 5. Logging Console -->
+<div class="card" style="background:var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--border-radius-md); padding: 24px; margin-bottom: 24px;">
+    <h3 style="font-family:var(--font-heading); font-size:16px; font-weight:600; margin-bottom:14px; display:flex; align-items:center; gap:8px;">
+        <i class="fa-solid fa-terminal" style="color:var(--accent-indigo)"></i> Pipeline Console Diagnostic Logs
+    </h3>
+    <div class="log-box">{% if dataset.processing_log %}{{ dataset.processing_log }}{% else %}No logs recorded.{% endif %}</div>
+</div>
+
+<div class="card-footer" style="gap:12px;">
+    <a href="{% url 'data_management:dataset_delete' dataset.id %}" class="btn-danger"><i class="fa-regular fa-trash-can"></i> Delete Dataset</a>
+    {% if dataset.status == 'CLEANED' %}
+        <!-- Show Dashboard button only if Sales schema was mapped -->
+        {% if dataset.sales_records.exists %}
+            <a href="{% url 'dashboard:index' %}?dataset_id={{ dataset.id }}" class="btn-primary"><i class="fa-solid fa-chart-line"></i> Go to Dashboard</a>
+        {% else %}
+            <span style="font-size:12px; color:var(--text-muted); align-self:center; margin-right:8px;"><i class="fa-solid fa-circle-info"></i> This CSV layout is not matching the Executive Sales schema, but is successfully loaded.</span>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

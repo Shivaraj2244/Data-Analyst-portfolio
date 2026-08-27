@@ -1,0 +1,26 @@
+Order ID,Order Date,Category,Sub-Category,Product Name,Sales,Quantity,Discount,Profit,Region,Segment
+CA-2026-152156,2026-08-01,Furniture,Chairs,Hon Deluxe Fabric Upholstered Stacking Chair,261.96,2,0.00,41.91,East,Consumer
+CA-2026-152157,2026-08-01,Furniture,Tables,Bush Somerset Collection Bookcase,731.94,3,0.00,219.58,East,Consumer
+CA-2026-138688,2026-08-02,Office Supplies,Labels,Self-Adhesive Address Labels,14.62,2,0.00,6.87,West,Corporate
+CA-2026-138689,2026-08-03,Furniture,Tables,Bretford Rectangular Conference Table,957.58,5,0.45,-383.03,West,Corporate
+CA-2026-108966,2026-08-04,Office Supplies,Storage,Eldon Fold 'N Roll Mobile Filing System,22.37,2,0.00,5.82,South,Consumer
+CA-2026-115812,2026-08-05,Furniture,Chairs,Mitel 5320 IP Phone Grey,48.86,7,0.00,14.17,Central,Consumer
+CA-2026-115813,2026-08-05,Technology,Phones,Apple iPhone 13 128GB Midnight,999.00,1,0.00,250.00,Central,Consumer
+CA-2026-165488,2026-08-07,Office Supplies,Paper,Xerox 1968 Multipurpose Paper,18.50,3,0.00,8.70,East,Corporate
+CA-2026-149020,2026-08-09,Office Supplies,Binders,Wilson Jones Hanging Folder Binder,11.42,4,0.20,3.99,West,Home Office
+CA-2026-149021,2026-08-09,Technology,Accessories,Logitech MX Master 3S Wireless Mouse,99.99,2,0.00,35.00,West,Home Office
+CA-2026-105893,2026-08-10,Office Supplies,Fasteners,Assorted Rubber Bands Size 12,3.76,3,0.00,1.20,East,Consumer
+CA-2026-167164,2026-08-11,Technology,Phones,Samsung Galaxy S22 Ultra,899.99,1,0.15,135.00,West,Consumer
+CA-2026-167165,2026-08-11,Office Supplies,Storage,Heavy-Duty Plastic Storage Crates,68.90,5,0.00,18.50,West,Consumer
+CA-2026-143336,2026-08-12,Technology,Accessories,SanDisk Ultra 128GB USB 3.0 Flash Drive,15.98,2,0.00,6.39,East,Home Office
+CA-2026-137330,2026-08-15,Office Supplies,Art,Prismacolor Premier Colored Pencils 24pk,24.50,3,0.00,9.80,Central,Corporate
+CA-2026-156909,2026-08-16,Furniture,Chairs,Office Star Ergonomic Mesh Task Chair,185.00,2,0.10,25.00,East,Consumer
+CA-2026-121755,2026-08-17,Office Supplies,Binders,Avery Durable Plastic Slant Ring Binder,6.54,3,0.20,2.18,West,Consumer
+CA-2026-121756,2026-08-17,Technology,Phones,Anker PowerPort 4 USB Wall Charger,29.99,4,0.00,9.00,West,Consumer
+CA-2026-150630,2026-08-18,Technology,Copiers,Canon imageCLASS Wireless Laser Printer,399.99,1,0.00,120.00,South,Corporate
+CA-2026-150631,2026-08-18,Office Supplies,Paper,Hammermill Fore Multipurpose Paper,15.20,2,0.00,6.80,South,Corporate
+CA-2026-104344,2026-08-20,Office Supplies,Storage,Sterilite 64 Quart Latching Storage Box,35.96,4,0.00,9.72,East,Consumer
+CA-2026-104345,2026-08-20,Furniture,Tables,Coaster Rectangular Dining Table,1125.00,2,0.30,-120.00,East,Consumer
+CA-2026-120999,2026-08-21,Technology,Accessories,Logitech C920s HD Pro Webcam,69.99,3,0.00,22.00,Central,Corporate
+CA-2026-130000,2026-08-22,Office Supplies,Binders,GBC Plasti-Clear Presentation Covers,19.98,2,0.20,6.99,South,Home Office
+CA-2026-130001,2026-08-22,Furniture,Chairs,Global High-Back Executive Leather Chair,320.00,1,0.15,48.00,South,Home Office

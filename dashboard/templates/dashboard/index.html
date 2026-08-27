@@ -1,0 +1,214 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_tags %}
+
+{% block title %}Dashboard | InsightAnalytics{% endblock %}
+
+{% block header_search %}
+{% if active_dataset %}
+<form method="GET" action="{% url 'dashboard:index' %}" class="search-box">
+    <input type="hidden" name="dataset_id" value="{{ active_dataset_id }}">
+    <input type="hidden" name="currency" value="{{ currency_code }}">
+    {% if selected_region %}<input type="hidden" name="region" value="{{ selected_region }}">{% endif %}
+    {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
+    <input type="text" name="search" placeholder="Search records..." value="{{ search_query|default:'' }}">
+    <i class="fa-solid fa-magnifying-glass"></i>
+</form>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div id="dashboardContentArea" data-dataset-id="{{ active_dataset_id|default:'' }}">
+    <!-- Title & Controls Row -->
+    <div class="dashboard-filter-bar">
+        <div class="page-title-box">
+            <h1 class="page-title">Executive Analytics Dashboard</h1>
+            <p class="page-subtitle">
+                {% if active_dataset %}
+                    Analyzing dataset: <strong>{{ active_dataset.filename }}</strong> (Uploaded {{ active_dataset.uploaded_at|date:"M d, Y" }})
+                {% else %}
+                    No active dataset loaded. Please upload a dataset to begin.
+                {% endif %}
+            </p>
+        </div>
+
+        <div class="filter-controls">
+            {% if datasets %}
+                <!-- Dataset Selector -->
+                <div class="filter-group">
+                    <label for="datasetFilter" class="form-label" style="display:inline; margin-right:8px;">Catalog File:</label>
+                    <select id="datasetFilter" class="filter-select">
+                        {% for ds in datasets %}
+                            <option value="{{ ds.id }}" {% if ds.id == active_dataset_id %}selected{% endif %}>{{ ds.filename }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            {% endif %}
+
+            {% if active_dataset %}
+                <!-- Dynamic Filters Container (Populated by JavaScript) -->
+                <div id="dynamicFiltersContainer" style="display:flex; gap:16px; align-items:center;"></div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if active_dataset %}
+        <!-- 1. KPI Summary Cards Section -->
+        <section class="kpi-grid">
+            <!-- Dynamically populated by dashboard.js -->
+            <div class="kpi-card" style="justify-content:center; align-items:center; min-height:120px; grid-column: 1 / -1;">
+                <div style="display:flex; align-items:center; gap:12px; color:var(--text-secondary); font-weight:500; font-size:13px;">
+                    <i class="fa-solid fa-circle-notch fa-spin" style="font-size:20px; color:var(--accent-blue);"></i>
+                    Calculating summary metrics...
+                </div>
+            </div>
+        </section>
+
+        <!-- Automatic Insights Section -->
+        <section id="automaticInsightsSection" style="margin-bottom: 28px; display: none;">
+            <div class="chart-card-header" style="margin-bottom: 16px;">
+                <h2 class="chart-title" style="font-family: var(--font-heading); font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; margin: 0;">
+                    <i class="fa-solid fa-lightbulb" style="color: var(--accent-orange);"></i> Automatic Insights
+                </h2>
+            </div>
+            <div class="kpi-grid" id="automaticInsightsGrid">
+                <!-- Dynamically populated insight cards -->
+            </div>
+        </section>
+
+        <!-- 2. Charts Section -->
+        <section class="charts-grid" id="analyticsSectionsContainer">
+            <div class="kpi-card" style="justify-content:center; align-items:center; min-height:120px; grid-column: 1 / -1;">
+                <div style="display:flex; align-items:center; gap:12px; color:var(--text-secondary); font-weight:500; font-size:13px;">
+                    <i class="fa-solid fa-circle-notch fa-spin" style="font-size:20px; color:var(--accent-blue);"></i>
+                    Loading analytics visualizations...
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Transactions Table (Server Side) -->
+        <section class="table-card">
+            <div class="table-card-header">
+                <h3 class="table-title">Dataset Records List</h3>
+                <div class="table-actions" style="display: flex; gap: 8px; align-items: center;">
+                    <span class="pagination-info" style="margin-right:8px;">Total records matching: <strong>{{ total_records }}</strong></span>
+                    {% if active_dataset %}
+                        <button id="exportReportBtn" class="btn-primary" style="padding: 6px 12px; font-size:12px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; border: none; font-weight: 500;">
+                            <i class="fa-solid fa-file-pdf"></i> Export Report
+                        </button>
+                    {% endif %}
+                    {% if search_query or selected_region or selected_category %}
+                        <a href="{% url 'dashboard:index' %}?dataset_id={{ active_dataset_id }}&currency={{ currency_code }}" class="btn-secondary" style="padding: 6px 12px; font-size:12px;">Clear Filters</a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="responsive-table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            {% if active_dataset.headers %}
+                                {% for header in active_dataset.headers %}
+                                    <th>{{ header }}</th>
+                                {% endfor %}
+                            {% else %}
+                                <th>Record Index</th>
+                                <th>Data</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if page_obj %}
+                            {% for record in page_obj %}
+                                <tr>
+                                    {% if active_dataset.headers %}
+                                        {% for header in active_dataset.headers %}
+                                            <td>
+                                                {% with record|reglookup:header as val %}
+                                                    {% if val is None %}
+                                                        <em style="color:var(--text-muted);">null</em>
+                                                    {% else %}
+                                                        {% with header|lower as h_lower %}
+                                                            {% if is_currency_applicable and profit_col and h_lower == profit_col|lower %}
+                                                                <strong style="color: {% if val >= 0 %}var(--accent-green){% else %}var(--accent-red){% endif %};">
+                                                                    {{ currency_symbol }}{{ val }}
+                                                                </strong>
+                                                            {% elif is_currency_applicable and sales_col and h_lower == sales_col|lower %}
+                                                                <strong>{{ currency_symbol }}{{ val }}</strong>
+                                                            {% else %}
+                                                                {{ val }}
+                                                            {% endif %}
+                                                        {% endwith %}
+                                                    {% endif %}
+                                                {% endwith %}
+                                            </td>
+                                        {% endfor %}
+                                    {% else %}
+                                        <td>{{ record.id }}</td>
+                                        <td>{{ record }}</td>
+                                    {% endif %}
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="{% if active_dataset.headers %}{{ active_dataset.headers|length }}{% else %}2{% endif %}" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                                    No records matching search query.
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Django Server-side Pagination -->
+            {% if page_obj.has_other_pages %}
+                <div class="pagination-container">
+                    <span class="pagination-info">
+                        Showing page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                    </span>
+                    <div class="pagination-links">
+                                        <!-- First & Previous -->
+                                        {% if page_obj.has_previous %}
+                                            <a href="?dataset_id={{ active_dataset_id }}&currency={{ currency_code }}&page=1{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_region %}&region={{ selected_region }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}" class="btn-page"><i class="fa-solid fa-angles-left"></i></a>
+                                            <a href="?dataset_id={{ active_dataset_id }}&currency={{ currency_code }}&page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_region %}&region={{ selected_region }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}" class="btn-page"><i class="fa-solid fa-angle-left"></i></a>
+                                        {% else %}
+                                            <span class="btn-page disabled"><i class="fa-solid fa-angles-left"></i></span>
+                                            <span class="btn-page disabled"><i class="fa-solid fa-angle-left"></i></span>
+                                        {% endif %}
+                
+                                        <!-- Active page indicator -->
+                                        <span class="btn-page active">{{ page_obj.number }}</span>
+                
+                                        <!-- Next & Last -->
+                                        {% if page_obj.has_next %}
+                                            <a href="?dataset_id={{ active_dataset_id }}&currency={{ currency_code }}&page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_region %}&region={{ selected_region }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}" class="btn-page"><i class="fa-solid fa-angle-right"></i></a>
+                                            <a href="?dataset_id={{ active_dataset_id }}&currency={{ currency_code }}&page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_region %}&region={{ selected_region }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}" class="btn-page"><i class="fa-solid fa-angles-right"></i></a>
+                                        {% else %}
+                                            <span class="btn-page disabled"><i class="fa-solid fa-angle-right"></i></span>
+                                            <span class="btn-page disabled"><i class="fa-solid fa-angles-right"></i></span>
+                                        {% endif %}
+                                    </div>
+                </div>
+            {% endif %}
+        </section>
+    {% else %}
+        <!-- Empty dashboard state -->
+        <section class="empty-state card" style="background:var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--border-radius-md);">
+            <div class="empty-state-icon"><i class="fa-solid fa-chart-line-down"></i></div>
+            <h2 class="empty-state-title">Analytics Catalog is Empty</h2>
+            <p class="empty-state-text">
+                To populate interactive dashboard widgets, upload a CSV dataset. The file will be dynamically parsed, cleaned, and cataloged.
+            </p>
+            <a href="{% url 'data_management:upload' %}" class="btn-primary">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+                Upload your first CSV
+            </a>
+        </section>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{% static 'js/dashboard.js' %}?v=20260827"></script>
+{% endblock %}

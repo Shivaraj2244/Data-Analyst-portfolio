@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block title %}Data Catalog | InsightAnalytics{% endblock %}
+
+{% block content %}
+<div class="page-title-box" style="margin-bottom: 24px;">
+    <h1 class="page-title">Dataset Catalog History</h1>
+    <p class="page-subtitle">Browse and manage your imported dataset execution history logs.</p>
+</div>
+
+<div class="table-card">
+    <div class="table-card-header">
+        <h3 class="table-title">Uploaded Datasets</h3>
+        <a href="{% url 'data_management:upload' %}" class="btn-primary">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+            Upload New CSV
+        </a>
+    </div>
+
+    <div class="responsive-table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Filename</th>
+                    <th>Uploaded Timestamp</th>
+                    <th>Status</th>
+                    <th>Row Count</th>
+                    <th>Column Count</th>
+                    <th style="text-align: right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if datasets %}
+                    {% for ds in datasets %}
+                        <tr>
+                            <td>
+                                <strong>{{ ds.filename }}</strong>
+                            </td>
+                            <td>{{ ds.uploaded_at|date:"Y-m-d H:i:s" }}</td>
+                            <td>
+                                {% if ds.status == 'PENDING' %}
+                                    <span class="badge-status pending"><i class="fa-regular fa-clock"></i> Pending</span>
+                                {% elif ds.status == 'PROCESSING' %}
+                                    <span class="badge-status processing"><i class="fa-solid fa-spinner fa-spin"></i> Processing</span>
+                                {% elif ds.status == 'CLEANED' %}
+                                    <span class="badge-status cleaned"><i class="fa-regular fa-circle-check"></i> Cleaned</span>
+                                {% else %}
+                                    <span class="badge-status failed"><i class="fa-regular fa-circle-xmark"></i> Failed</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ ds.row_count|default:"-" }}</td>
+                            <td>{{ ds.column_count|default:"-" }}</td>
+                            <td style="text-align: right; display:flex; justify-content:flex-end; gap:8px;">
+                                {% if ds.status == 'CLEANED' %}
+                                    <a href="{% url 'dashboard:index' %}?dataset_id={{ ds.id }}" class="btn-primary" style="padding: 4px 10px; font-size: 11px;">
+                                        <i class="fa-solid fa-chart-simple"></i> Dashboard
+                                    </a>
+                                {% endif %}
+                                <a href="{% url 'data_management:dataset_detail' ds.id %}" class="btn-secondary" style="padding: 4px 10px; font-size: 11px;">
+                                    <i class="fa-regular fa-file-lines"></i> Logs
+                                </a>
+                                <a href="{% url 'data_management:dataset_delete' ds.id %}" class="btn-danger" style="padding: 4px 10px; font-size: 11px;">
+                                    <i class="fa-regular fa-trash-can"></i> Delete
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="6" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                            The data catalog is currently empty. Upload a CSV to get started.
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

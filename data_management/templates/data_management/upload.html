@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Upload CSV Dataset | InsightAnalytics{% endblock %}
+
+{% block content %}
+<div class="upload-container">
+    <div class="page-title-box" style="margin-bottom: 24px;">
+        <h1 class="page-title">Upload CSV Dataset</h1>
+        <p class="page-subtitle">Add a CSV file to process metrics and populate the interactive dashboard.</p>
+    </div>
+
+    <!-- Main Upload Area -->
+    <div class="card" style="background:var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--border-radius-md); padding: 24px; margin-bottom: 24px;">
+        <form method="POST" enctype="multipart/form-data" action="{% url 'data_management:upload' %}" id="uploadForm">
+            {% csrf_token %}
+            <div class="upload-zone" id="dropZone">
+                <div class="upload-icon"><i class="fa-solid fa-file-csv"></i></div>
+                <h3 class="upload-text" id="uploadStatusText">Drag & drop your CSV file here</h3>
+                <p class="upload-subtext">or click to browse local files (max file size 10MB)</p>
+                <input type="file" name="file" id="fileInput" class="hidden-file-input" accept=".csv" required>
+                <button type="button" class="btn-upload" id="browseBtn">Browse Files</button>
+            </div>
+            
+            <div class="card-footer" style="padding-top:0;">
+                <a href="{% url 'data_management:dataset_list' %}" class="btn-secondary">View Catalog History</a>
+                <button type="submit" class="btn-primary" id="submitBtn" disabled>
+                    <i class="fa-solid fa-circle-check"></i>
+                    Process & Import Dataset
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Instructions & Template Download Card -->
+    <div class="instructions-card">
+        <h3><i class="fa-solid fa-circle-info"></i> CSV Data Formatting Instructions</h3>
+        <p style="font-size:13px; color:var(--text-secondary); margin-bottom:16px;">
+            The cleaning pipeline uses Pandas to clean and load your CSV into the MySQL database. The dashboard automatically detects numerical, categorical, date, and identifier columns, so you can upload different kinds of tabular datasets.
+        </p>
+        
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px;">
+            <ul>
+                <li><i class="fa-solid fa-square-check"></i> <strong>Numerical columns</strong> — marks, sales, salary, quantity, etc.</li>
+                <li><i class="fa-solid fa-square-check"></i> <strong>Categorical columns</strong> — department, region, category, gender, etc.</li>
+                <li><i class="fa-solid fa-square-check"></i> <strong>Date columns</strong> — dates are detected automatically for time-series analysis.</li>
+            </ul>
+            <ul>
+                <li><i class="fa-solid fa-square-check"></i> <strong>Identifier columns</strong> — student ID, employee ID, order ID, etc.</li>
+                <li><i class="fa-solid fa-square-check"></i> <strong>Headers required</strong> — include a header row with clear column names.</li>
+                <li><i class="fa-solid fa-square-check"></i> <strong>Any tabular dataset</strong> — student, sales, employee, finance, or other CSV data.</li>
+            </ul>
+        </div>
+
+        <div style="border-top:1px solid var(--border-color); padding-top:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div style="font-size:12px; color:var(--text-muted);">
+                Need a matching file? Get our pre-formatted dataset.
+            </div>
+            <a href="{% static 'sample_dataset.csv' %}" download class="btn-secondary" style="padding: 6px 12px; font-size:12px;">
+                <i class="fa-solid fa-download"></i>
+                Download Sample CSV
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const browseBtn = document.getElementById('browseBtn');
+    const uploadStatusText = document.getElementById('uploadStatusText');
+    const submitBtn = document.getElementById('submitBtn');
+    const uploadForm = document.getElementById('uploadForm');
+
+    // Trigger file selection on click
+    dropZone.addEventListener('click', (e) => {
+        if (e.target !== browseBtn) {
+            fileInput.click();
+        }
+    });
+    
+    browseBtn.addEventListener('click', () => {
+        fileInput.click();
+    });
+
+    fileInput.addEventListener('change', handleFileSelect);
+
+    // Drag over styling
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.style.borderColor = 'var(--accent-blue)';
+        dropZone.style.backgroundColor = 'var(--bg-card-hover)';
+    });
+
+    ['dragleave', 'dragend'].forEach(type => {
+        dropZone.addEventListener(type, () => {
+            dropZone.style.borderColor = 'var(--border-color)';
+            dropZone.style.backgroundColor = 'var(--bg-card)';
+        });
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.style.borderColor = 'var(--border-color)';
+        dropZone.style.backgroundColor = 'var(--bg-card)';
+        
+        if (e.dataTransfer.files.length) {
+            fileInput.files = e.dataTransfer.files;
+            handleFileSelect();
+        }
+    });
+
+    function handleFileSelect() {
+        const file = fileInput.files[0];
+        if (file) {
+            if (file.name.toLowerCase().endsWith('.csv')) {
+                uploadStatusText.innerHTML = `Selected File: <strong style="color:var(--accent-blue);">${file.name}</strong> (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+                submitBtn.disabled = false;
+                
+                // Play visual feedback
+                dropZone.style.borderColor = 'var(--accent-green)';
+            } else {
+                uploadStatusText.innerText = "Error: Please select a valid CSV file.";
+                fileInput.value = '';
+                submitBtn.disabled = true;
+                dropZone.style.borderColor = 'var(--accent-red)';
+            }
+        }
+    }
+
+    // Submit animation block
+    uploadForm.addEventListener('submit', () => {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Cleaning & Importing...';
+        uploadStatusText.innerText = "Pandas is executing data cleaning pipeline...";
+    });
+</script>
+{% endblock %}
