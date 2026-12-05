@@ -89,7 +89,7 @@ cd "c:\Users\shiva\OneDrive\Desktop\Data Analyst portfolio"
 Open the `.env` file at the root directory and enter your MySQL server credentials:
 ```env
 DEBUG=True
-SECRET_KEY=django-insecure-pn_#@_p6w@h_k1_1m2_456789_data_viz_portfolio_key
+SECRET_KEY=your-secret-key-here
 DB_NAME=data_analytics_db
 DB_USER=root
 DB_PASSWORD=YOUR_MYSQL_ROOT_PASSWORD
