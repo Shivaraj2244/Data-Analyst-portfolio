@@ -96,8 +96,11 @@ else:
             'HOST': env('DB_HOST', default='127.0.0.1'),
             'PORT': env('DB_PORT', default='3306'),
             'OPTIONS': {
-                'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
-            }
+    'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
+    'ssl': {
+        'ca': '/etc/ssl/certs/ca-certificates.crt',
+    },
+}
         }
     }
 
